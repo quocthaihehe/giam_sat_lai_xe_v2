@@ -385,8 +385,9 @@ class ArcFaceModel(BaseFaceModel):
         self.arcface = ArcFaceEmbedding()
         self.encryption = FaceEncryption()
         
-        # Database path
-        self.accounts_file = Path("src/GUI/data/accounts.json")
+        # Database path - Quy đổi sang đường dẫn tuyệt đối để tránh lỗi File Not Found ở thread
+        base_dir = Path(__file__).resolve().parent.parent.parent.parent
+        self.accounts_file = base_dir / "GUI" / "data" / "accounts.json"
         
         log_print("✅ [SYSTEM] Face Recognition System fully initialized")
     
@@ -484,32 +485,30 @@ class ArcFaceModel(BaseFaceModel):
         Returns:
             (matched, similarity_score)
         """
-        pass
-        
         try:
             # 1. Load image
             image = cv2.imread(image_path)
             if image is None:
-                pass
+                print(f"❌ [verify_face] KHÔNG ĐỌC ĐƯỢC ẢNH: {image_path}")
                 return False, 0.0
             
             # 2. Detect and extract embedding from current image
             faces = self.yolo.detect_faces(image)
             if len(faces) == 0:
-                pass
+                print("❌ [verify_face] YOLO KHÔNG PHÁT HIỆN ĐƯỢC KHUÔN MẶT TRONG ẢNH")
                 return False, 0.0
             
             face_crop = self.yolo.crop_face(image, faces[0]['bbox'])
             current_embedding = self.arcface.extract_embedding(face_crop)
             
             if current_embedding is None:
-                pass
+                print("❌ [verify_face] ARCFACE KHÔNG THỂ TRÍCH XUẤT EMBEDDING/KHÔNG NHẬN DẠNG ĐƯỢC MẶT TRONG CROP")
                 return False, 0.0
             
             # 3. Load user data from JSON
             user_data = self._load_user_account(username)
             if user_data is None or 'face_data' not in user_data:
-                pass
+                print(f"❌ [verify_face] KHÔNG TÌM THẤY USER HOẶC DỮ LIỆU KHUÔN MẶT CỦA: {username}")
                 return False, 0.0
             
             face_data = user_data['face_data']
@@ -531,7 +530,7 @@ class ArcFaceModel(BaseFaceModel):
             )
             
             if emb_decrypted is None:
-                pass
+                print(f"❌ [verify_face] GIẢI MÃ THẤT BẠI DỮ LIỆU CỦA: {username}")
                 return False, 0.0
             
             # Convert back to float32 embedding
@@ -543,15 +542,12 @@ class ArcFaceModel(BaseFaceModel):
             # 6. Check threshold
             matched = similarity >= self.cosine_threshold
             
-            if matched:
-                pass
-            else:
-                pass
-            
-            return matched, similarity
+            return matched, float(similarity)
             
         except Exception as e:
-            pass
+            import traceback
+            print(f"❌ [verify_face] LỖI EXCEPTION: {e}")
+            traceback.print_exc()
             return False, 0.0
     
     def extract_embedding(self, image_path: str) -> Optional[np.ndarray]:
@@ -615,20 +611,25 @@ class ArcFaceModel(BaseFaceModel):
     def _load_user_account(self, username: str) -> Optional[Dict]:
         """Load tài khoản từ accounts.json"""
         try:
+            print(f"🔍 [_load_user_account] Đang tìm user '{username}' từ {self.accounts_file.absolute()}")
             if not self.accounts_file.exists():
+                print(f"❌ [_load_user_account] File không tồn tại: {self.accounts_file.absolute()}")
                 return None
             
             with open(self.accounts_file, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             
-            for user in data.get('user_accounts', []):
-                if user['username'] == username:
+            users = data.get('user_accounts', [])
+            for user in users:
+                if user.get('username') == username:
+                    print(f"✅ [_load_user_account] Đã tìm thấy user '{username}' (có face_data: {'face_data' in user})")
                     return user
             
+            print(f"❌ [_load_user_account] Không tìm thấy dòng nào cho user '{username}' trong tổng số {len(users)} users")
             return None
             
         except Exception as e:
-            pass
+            print(f"❌ [_load_user_account] Lỗi: {e}")
             return None
 
 

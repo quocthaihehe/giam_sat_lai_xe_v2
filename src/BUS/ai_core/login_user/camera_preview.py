@@ -143,9 +143,15 @@ class LiveCameraPreview:
                     # log_print(f"⚠️ [CAMERA] UI connection lost: {e}")
                     self.is_running = False
                     break
-            
             # Target 30 FPS
             time.sleep(0.033)
+
+        # Đảm bảo giải phóng camera khi vòng lặp bị break
+        if hasattr(self, 'cap') and self.cap:
+            self.cap.release()
+            self.cap = None
+        self.is_running = False
+        log_print("🛑 [CAMERA] Tiến trình camera đã thoát và giải phóng.")
     
     def _draw_oval_guide(self, frame: np.ndarray) -> np.ndarray:
         """Vẽ oval guide đơn giản"""

@@ -159,6 +159,13 @@ def main(page: ft.Page):
     ], expand=True)
 
     page.add(layout)
+    
+    # [GUARANTEED KILL] Dừng triệt để toàn bộ ứng dụng và camera khi ngắt kết nối (Tắt App)
+    def on_app_close(e):
+        print("🛑 Ứng dụng đã đóng. Đang giải phóng tài nguyên...")
+        os._exit(0)
+        
+    page.on_disconnect = on_app_close
 
 if __name__ == "__main__":
     ft.app(target=main, assets_dir=".")

@@ -31,7 +31,8 @@ class CameraManager:
         self.is_sleeping_alert_sent = False # Cờ đánh dấu đã gửi cảnh báo ngủ gật chưa
         
         try:
-            model_path = os.path.abspath("models/trained_modek_Run/best.pt")
+            base_dir = Path(__file__).resolve().parent.parent.parent.parent.parent
+            model_path = str(base_dir / "models" / "trained_modek_Run" / "best.pt")
             self.sleep_detector = SleepDetector(model_path)
         except Exception as e:
             print(f"Lỗi init SleepDetector: {e}")
@@ -158,3 +159,11 @@ class CameraManager:
             
             # Giới hạn FPS (~30fps)
             time.sleep(0.03)
+
+        # Đảm bảo giải phóng camera khi vòng lặp bị break
+        with self.lock:
+            if self.cap:
+                self.cap.release()
+                self.cap = None
+        self.is_running = False
+        print("🛑 [CAMERA] Tiến trình camera đã thoát và giải phóng.")

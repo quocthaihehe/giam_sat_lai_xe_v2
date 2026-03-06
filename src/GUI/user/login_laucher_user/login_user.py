@@ -1625,9 +1625,13 @@ class UserUI:
                     else:
                         print(f"\n❌ [FAILED] Không tìm thấy khuôn mặt khớp")
                         
-                        dialog_message.value = "❌ Không tìm thấy khuôn mặt trong hệ thống"
-                        dialog_message.color = ft.Colors.RED
+                        dialog_message.value = "❌ Không tìm thấy! Sẽ tự động quét lại..."
+                        dialog_message.color = ft.Colors.ORANGE_600
                         processing = False
+                        
+                        # [OPTIMIZE] Reset camera state để nó quét lại (Try Again)
+                        if camera:
+                            camera.reset_capture()
                     
                     progress_ring.visible = False
                     dialog_message.update()
@@ -1646,10 +1650,14 @@ class UserUI:
                     print(f"❌ [ERROR] Face login failed: {ex}")
                     import traceback
                     traceback.print_exc()
-                    dialog_message.value = f"❌ Lỗi: {str(ex)}"
+                    dialog_message.value = f"❌ Lỗi: {str(ex)}. Tự động thử lại..."
                     dialog_message.color = ft.Colors.RED
                     progress_ring.visible = False
                     processing = False
+                    
+                    if camera:
+                        camera.reset_capture()
+                        
                     dialog_message.update()
                     progress_ring.update()
             
